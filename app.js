@@ -34,17 +34,18 @@ const CONFIG = {
     logoCompeticion: "assets/logos/uyl.png",
     esUYL: true,
     maxJornadas: 6,
-    zonas: { 
-      verde: [1, 2, 3, 4, 5, 6], 
-      azul: Array.from({ length: 16 }, (_, i) => i + 7), 
-      rojo: Array.from({ length: 14 }, (_, i) => i + 23) 
+    zonas: {
+      verde: [1, 2, 3, 4, 5, 6],
+      azul: Array.from({ length: 16 }, (_, i) => i + 7),
+      rojo: Array.from({ length: 14 }, (_, i) => i + 23)
     }
   }
 };
 
-// Credenciales de la base de datos en la nube (JSONBin.io)
-const BIN_ID = '6acbeddfac6210605a28b863';
-const API_KEY = '$2a$10$7vYa8GikHCcgoiO7LXnyTeZQSkXRSJqyGF6swRqNcUFMym20SgVRC';
+// Credenciales de la base de datos en la nube (Supabase)
+const SUPABASE_URL = 'https://qxtvggukjjyqiuxdjlrq.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_XMuEL3npE5aZkfMXfrvAlQ_-LJBS3Mi';
+const TABLA_RESULTADOS = 'resultados_jornadas';
 
 let todosLosEquipos = {};
 let calendariosJornadas = {};
@@ -53,12 +54,31 @@ let cacheImagenes = {};
 let ligaActual = "castilla";
 let tablaEquipos = [];
 
-const debugBox = document.getElementById('debug-error');
-function mostrarError(texto) {
-  if (debugBox) {
-    debugBox.style.display = 'block';
-    debugBox.textContent = 'JSONBin error: ' + texto;
+async function cargarResultadosSupabase() {
+  const url = `${SUPABASE_URL}/rest/v1/${TABLA_RESULTADOS}?select=clave,partidos`;
+
+  const resp = await fetch(url, {
+    headers: {
+      'apikey': SUPABASE_ANON_KEY,
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+    }
+  });
+
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
   }
+
+  const filas = await resp.json();
+  const reconstruido = {};
+
+  if (Array.isArray(filas)) {
+    for (const fila of filas) {
+      if (fila && fila.clave) {
+        reconstruido[fila.clave] = fila.partidos || {};
+      }
+    }
+  }
+  return reconstruido;
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -66,32 +86,14 @@ window.addEventListener('DOMContentLoaded', async () => {
     const [resEquipos, resCalendarios, resResultados] = await Promise.all([
       fetch('./data/equipos.json').then(res => res.json()),
       fetch('./data/calendarios.json').then(res => res.json()),
-      (async () => {
-        const resp = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-          headers: { 'X-Master-Key': API_KEY }
-        });
-        const cuerpo = await resp.text();
-        if (!resp.ok) {
-          mostrarError(`HTTP ${resp.status} - ${cuerpo}`);
-          return { record: {} };
-        }
-        try {
-          return JSON.parse(cuerpo);
-        } catch (parseErr) {
-          mostrarError(`JSON inválido: ${parseErr.message} | Respuesta: ${cuerpo.slice(0, 120)}`);
-          return { record: {} };
-        }
-      })().catch(netErr => {
-        mostrarError(`Red/Fetch: ${netErr.name}: ${netErr.message}`);
-        return { record: {} };
-      })
+      cargarResultadosSupabase().catch(() => ({}))
     ]);
 
     todosLosEquipos = resEquipos;
     calendariosJornadas = resCalendarios;
-    resultadosGlobales = resResultados.record || {};
+    resultadosGlobales = resResultados || {};
   } catch (err) {
-    mostrarError(`General: ${err.name}: ${err.message}`);
+    console.error('Error al cargar datos iniciales:', err);
     resultadosGlobales = {};
   } finally {
     cambiarLiga();
@@ -158,16 +160,16 @@ window.cambiarLiga = function() {
 
   const cfg = CONFIG[ligaActual];
   const inputJornada = document.getElementById('input-jornada');
-  
+
   if (inputJornada) {
     inputJornada.max = cfg.maxJornadas;
     inputJornada.value = obtenerPrimeraJornadaPendiente();
   }
 
-  actualizarDisplayJornada(); // Sincroniza el número correcto de jornada en el selector táctil
+  actualizarDisplayJornada();
 
   const listaInicial = todosLosEquipos[ligaActual] || [];
-  
+
   tablaEquipos = listaInicial.map((eq, i) => ({
     ...eq,
     pts: 0, pj: 0, v: 0, e: 0, d: 0, gf: 0, gc: 0, dg: 0, posicion: i + 1
@@ -183,7 +185,7 @@ function cargarJornadaDesdeCalendario() {
   const inputJornada = document.getElementById('input-jornada');
   const numJornada = inputJornada ? inputJornada.value : '1';
   const lista = todosLosEquipos[ligaActual] || [];
-  
+
   let partidosJornada = [];
 
   if (calendariosJornadas[ligaActual] && calendariosJornadas[ligaActual][numJornada]) {
@@ -206,9 +208,9 @@ function cargarJornadaDesdeCalendario() {
 function renderizarFormularioPartidos(partidos) {
   const contenedor = document.getElementById('partidos-lista');
   if (!contenedor) return;
-  
+
   contenedor.innerHTML = '';
-  
+
   const inputJornada = document.getElementById('input-jornada');
   const numJornada = inputJornada ? inputJornada.value : '1';
   const clave = `${ligaActual}_j${numJornada}`;
@@ -234,7 +236,7 @@ function renderizarFormularioPartidos(partidos) {
           <img src="assets/escudos/${p.visitante.id}.png" onerror="this.style.opacity='0'">
         </div>
       </div>
-      
+
       <div class="match-center">
         <div class="marcador-box">
           <input type="number" class="goles-input" data-index="${index}" value="${gLocal}" min="0" oninput="actualizarClasificacionLocal()">
@@ -256,14 +258,14 @@ window.actualizarClasificacionLocal = function() {
   const inputJornada = document.getElementById('input-jornada');
   const numJornada = inputJornada ? inputJornada.value : '1';
   const clave = `${ligaActual}_j${numJornada}`;
-  
+
   const filas = document.querySelectorAll('.partido-fila');
   const jornadaResultados = {};
 
   filas.forEach((fila, index) => {
     const inputsGoles = fila.querySelectorAll('.goles-input');
     const chkSuspendido = fila.querySelector('.suspendido-checkbox');
-    
+
     jornadaResultados[`${index}_local`] = parseInt(inputsGoles[0].value) || 0;
     jornadaResultados[`${index}_vis`] = parseInt(inputsGoles[1].value) || 0;
     jornadaResultados[`${index}_suspendido`] = chkSuspendido ? chkSuspendido.checked : false;
@@ -273,23 +275,42 @@ window.actualizarClasificacionLocal = function() {
   actualizarClasificacion();
 };
 
-// Sube los datos a la nube SOLO al hacer clic en el botón
+// Sube los datos de la jornada actual a Supabase SOLO al hacer clic en el botón
 window.guardarEnNube = async function(btn) {
   actualizarClasificacionLocal();
-  
+
+  const inputJornada = document.getElementById('input-jornada');
+  const numJornada = parseInt(inputJornada ? inputJornada.value : '1', 10) || 1;
+  const clave = `${ligaActual}_j${numJornada}`;
+  const partidosObj = resultadosGlobales[clave] || {};
+
   const textoOriginal = btn.textContent;
   btn.textContent = "⏳ Guardando en la Nube...";
   btn.disabled = true;
 
   try {
-    await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-      method: 'PUT',
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/${TABLA_RESULTADOS}`, {
+      method: 'POST',
       headers: {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
-        'X-Master-Key': API_KEY
+        'Prefer': 'resolution=merge-duplicates'
       },
-      body: JSON.stringify(resultadosGlobales)
+      body: JSON.stringify([
+        {
+          clave,
+          liga: ligaActual,
+          jornada: numJornada,
+          partidos: partidosObj,
+          actualizado_en: new Date().toISOString()
+        }
+      ])
     });
+
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
 
     btn.textContent = "✅ ¡Guardado con éxito!";
     setTimeout(() => {
@@ -317,7 +338,7 @@ window.actualizarClasificacion = function() {
   for (let j = 1; j <= maxJ; j++) {
     const clave = `${ligaActual}_j${j}`;
     const guardados = resultadosGlobales[clave];
-    
+
     if (guardados && calendariosJornadas[ligaActual] && calendariosJornadas[ligaActual][j]) {
       const partidosJ = calendariosJornadas[ligaActual][j];
 
@@ -326,7 +347,6 @@ window.actualizarClasificacion = function() {
         const g2 = guardados[`${index}_vis`];
         const estaSuspendido = guardados[`${index}_suspendido`];
 
-        // Si está marcado como suspendido, ignoramos el partido por completo
         if (!estaSuspendido && g1 !== undefined && g2 !== undefined) {
           const eq1 = tablaEquipos.find(e => e.id === p.local);
           const eq2 = tablaEquipos.find(e => e.id === p.visitante);
@@ -367,7 +387,7 @@ window.actualizarClasificacion = function() {
 function obtenerRecorte(tabla, canteraId, esUYL) {
   const total = tabla.length;
   if (total === 0) return [];
-  
+
   const idx = tabla.findIndex(e => e.id === canteraId);
   const pos = idx !== -1 ? idx + 1 : 1;
 
@@ -429,7 +449,7 @@ window.renderizarCanvas = function() {
   ctx.fillText("POS", 95, 335);
   ctx.textAlign = "left";
   ctx.fillText("EQUIPO", 188, 335);
-  
+
   ctx.textAlign = "center";
   ctx.fillText("PTS", 402, 335);
   ctx.fillText("PJ", 458, 335);
@@ -613,9 +633,9 @@ window.cambiarTab = function(tab) {
   const colPartidos = document.querySelector('.columna-partidos');
   const colPreview = document.querySelector('.columna-preview');
   const botones = document.querySelectorAll('.tab-btn');
-  
+
   botones.forEach(b => b.classList.remove('active'));
-  
+
   if (tab === 'partidos') {
     colPartidos.style.display = 'block';
     colPreview.style.display = 'none';
@@ -624,7 +644,7 @@ window.cambiarTab = function(tab) {
     colPartidos.style.display = 'none';
     colPreview.style.display = 'block';
     botones[1].classList.add('active');
-    renderizarCanvas(); // Redibuja el canvas al abrir la pestaña para asegurar nitidez
+    renderizarCanvas();
   }
 };
 
@@ -635,11 +655,11 @@ window.cambiarJornadaRelativa = function(delta) {
   const cfg = CONFIG[ligaActual];
   const maxJ = cfg.maxJornadas || 38;
   let val = parseInt(inputJornada.value) || 1;
-  
+
   val += delta;
   if (val < 1) val = 1;
   if (val > maxJ) val = maxJ;
-  
+
   inputJornada.value = val;
   actualizarDisplayJornada();
   cargarJornadaDesdeCalendario();
