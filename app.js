@@ -53,24 +53,49 @@ let cacheImagenes = {};
 let ligaActual = "castilla";
 let tablaEquipos = [];
 
+const debugBox = document.getElementById('debug-error');
+function mostrarError(texto) {
+  if (debugBox) {
+    debugBox.style.display = 'block';
+    debugBox.textContent = 'JSONBin error: ' + texto;
+  }
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   try {
     const [resEquipos, resCalendarios, resResultados] = await Promise.all([
       fetch('./data/equipos.json').then(res => res.json()),
       fetch('./data/calendarios.json').then(res => res.json()),
-      fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-        headers: { 'X-Master-Key': API_KEY }
-      }).then(res => res.json()).catch(() => ({ record: {} }))
+      (async () => {
+        const resp = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+          headers: { 'X-Master-Key': API_KEY }
+        });
+        const cuerpo = await resp.text();
+        if (!resp.ok) {
+          mostrarError(`HTTP ${resp.status} - ${cuerpo}`);
+          return { record: {} };
+        }
+        try {
+          return JSON.parse(cuerpo);
+        } catch (parseErr) {
+          mostrarError(`JSON inválido: ${parseErr.message} | Respuesta: ${cuerpo.slice(0, 120)}`);
+          return { record: {} };
+        }
+      })().catch(netErr => {
+        mostrarError(`Red/Fetch: ${netErr.name}: ${netErr.message}`);
+        return { record: {} };
+      })
     ]);
+
     todosLosEquipos = resEquipos;
     calendariosJornadas = resCalendarios;
     resultadosGlobales = resResultados.record || {};
   } catch (err) {
-    console.warn("No se pudieron cargar los datos.", err);
+    mostrarError(`General: ${err.name}: ${err.message}`);
     resultadosGlobales = {};
   } finally {
     cambiarLiga();
-    
+
     const inputJornada = document.getElementById('input-jornada');
     if (inputJornada) {
       ['input', 'change'].forEach(evt => {
