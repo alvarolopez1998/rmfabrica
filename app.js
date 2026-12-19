@@ -414,7 +414,7 @@ window.renderizarCanvas = function() {
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = 'high';
 
-  ctx.fillStyle = "#694ba2";
+  ctx.fillStyle = "#6a489d";
   ctx.fillRect(0, 0, 800, 1000);
 
   if (cacheImagenes['franjas']) {
@@ -439,7 +439,7 @@ window.renderizarCanvas = function() {
   const MARGEN_IZQ = 65;
   const ANCHO_TABLA = 670;
   ctx.fillRect(MARGEN_IZQ, 245, ANCHO_TABLA, 55);
-  ctx.fillStyle = "#694ba2";
+  ctx.fillStyle = "#6a489d";
   ctx.font = "bold 21px 'Alfa Slab One', sans-serif";
   ctx.fillText(cfg.nombreCantera, 400, 280);
 
@@ -483,7 +483,7 @@ window.renderizarCanvas = function() {
         ctx.fillRect(MARGEN_IZQ, y, 60, ALTO_FILA);
         ctx.fillStyle = "#FFFFFF";
       } else {
-        ctx.fillStyle = "#694ba2";
+        ctx.fillStyle = "#6a489d";
       }
 
       ctx.font = "bold 22px 'Now', sans-serif";
@@ -500,7 +500,7 @@ window.renderizarCanvas = function() {
       }
 
       ctx.textAlign = "left";
-      dibujarTextoAjustado(ctx, eq.nombre, 188, y + 37, 175, "#694ba2", 20);
+      dibujarTextoAjustado(ctx, eq.nombre, 188, y + 37, 175, "#6a489d", 20);
 
       ctx.fillStyle = "#FFFFFF";
       ctx.fillRect(369, y, 66, ALTO_FILA);
@@ -509,7 +509,7 @@ window.renderizarCanvas = function() {
       ctx.textAlign = "center";
       ctx.fillText(eq.pts, 402, y + 40);
 
-      ctx.fillStyle = "#694ba2";
+      ctx.fillStyle = "#6a489d";
       ctx.font = "bold 22px 'Now', sans-serif";
       ctx.fillText(eq.pj, 458, y + 37);
       ctx.fillText(eq.v, 498, y + 37);

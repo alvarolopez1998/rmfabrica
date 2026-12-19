@@ -139,7 +139,7 @@ h2 {
 }
 
 .tab-btn.active {
-  background: #694ba2;
+  background: #6a489d;
   color: #ffffff;
 }
 
@@ -167,7 +167,7 @@ h2 {
   padding: 10px 16px;
   margin-bottom: 8px;
   border-radius: 10px;
-  border-left: 4px solid #694ba2;
+  border-left: 4px solid #6a489d;
   gap: 15px;
 }
 
@@ -258,7 +258,7 @@ canvas {
   height: auto;
   border-radius: 8px;
   box-shadow: 0 8px 25px rgba(0,0,0,0.5);
-  background-color: #694ba2;
+  background-color: #6a489d;
 }
 
 .botones-imagen {
@@ -281,7 +281,7 @@ canvas {
   cursor: pointer;
 }
 
-.btn-primario { width: 100%; background: #694ba2; color: white; margin-top: 15px; }
+.btn-primario { width: 100%; background: #6a489d; color: white; margin-top: 15px; }
 .btn-descargar { background: #21d07a; color: #000; }
 .btn-compartir { background: #0984e3; color: #ffffff; }
 
@@ -304,7 +304,7 @@ canvas {
     gap: 12px;
     background: #181824;
     border: 1px solid #2d2d46;
-    border-left: 5px solid #694ba2;
+    border-left: 5px solid #6a489d;
   }
 
   /* Fila superior con los dos equipos de lado a lado sin recortes */
